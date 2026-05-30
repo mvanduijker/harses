@@ -54,8 +54,8 @@ RUN groupadd --gid ${USER_GID} dev \
     && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/bash dev \
     && mkdir -p /workspace \
                 /home/dev/.claude \
-                /home/dev/.config/codex \
-                /home/dev/.config/opencode \
+                /home/dev/.codex \
+                /home/dev/.local/share/opencode \
                 /mise \
     && chown -R dev:dev /workspace /home/dev /mise
 

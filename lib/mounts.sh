@@ -16,12 +16,17 @@ emit_mounts() {
   # projects by tool+version (e.g. all your Node 22 projects share one install).
   args+=("-v" "harses-mise-data:/mise")
 
-  # Per-agent credential volumes. Codex/opencode persistence comes in phase 2
-  # once their exact config paths are nailed down — for now they'll re-auth
-  # each invocation.
+  # Per-agent credential volumes — each agent persists its auth/state in its
+  # own named volume, isolated from the others and from the host.
   case "$agent" in
     claude)
       args+=("-v" "harses-claude-creds:/home/dev/.claude")
+      ;;
+    codex)
+      args+=("-v" "harses-codex-creds:/home/dev/.codex")
+      ;;
+    opencode)
+      args+=("-v" "harses-opencode-creds:/home/dev/.local/share/opencode")
       ;;
   esac
 

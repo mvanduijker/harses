@@ -85,7 +85,7 @@ read whatever is mounted into the container. Treat the sandbox boundary as
 
 ## Status
 
-Phase 1.5 — mise-driven tooling, all three agents pre-baked, claude has
-persistent auth, codex/opencode re-auth each run for now. Up next: per-agent
-credential persistence, security hardening (cap-drop, no-new-privileges,
+Phase 2 — all three agents (claude, codex, opencode) dispatched with persistent
+per-agent credential volumes. First run does the login dance, subsequent runs
+start authenticated. Up next: security hardening (cap-drop, no-new-privileges,
 resource limits), SSH agent forwarding, proper installer.

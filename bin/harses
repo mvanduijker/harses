@@ -23,8 +23,8 @@ Usage: harses [command] [flags] [-- args...]
 Commands:
   (default)     run claude code in the current directory
   claude        same as default
-  codex         run openai codex (no persistent auth yet — phase 2)
-  opencode      run opencode (no persistent auth yet — phase 2)
+  codex         run openai codex
+  opencode      run opencode
   shell         drop into bash inside the sandbox
   build         force rebuild the project image (.harses/Dockerfile)
   doctor        verify docker, base image, and compose detection
