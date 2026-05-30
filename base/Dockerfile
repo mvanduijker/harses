@@ -57,7 +57,12 @@ RUN groupadd --gid ${USER_GID} dev \
                 /home/dev/.codex \
                 /home/dev/.local/share/opencode \
                 /mise \
-    && chown -R dev:dev /workspace /home/dev /mise
+    # Claude Code keeps a top-level ~/.claude.json (session, auth) alongside
+    # ~/.claude/. Symlink it into the persistent claude volume so it survives
+    # the ephemeral container layer.
+    && ln -s /home/dev/.claude/.claude.json /home/dev/.claude.json \
+    && chown -R dev:dev /workspace /home/dev /mise \
+    && chown -h dev:dev /home/dev/.claude.json
 
 COPY entrypoint.sh /usr/local/bin/harses-entrypoint
 RUN chmod +x /usr/local/bin/harses-entrypoint
