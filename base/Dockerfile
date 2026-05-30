@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -30,7 +30,7 @@ RUN curl -fsSL https://mise.run | sh
 RUN mkdir -p /etc/mise && cat > /etc/mise/config.toml <<'EOF'
 [tools]
 node = "lts"
-python = "3.12"
+python = "latest"
 "aqua:jqlang/jq" = "latest"
 "aqua:mikefarah/yq" = "latest"
 "aqua:BurntSushi/ripgrep" = "latest"

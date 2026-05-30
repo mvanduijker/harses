@@ -29,7 +29,7 @@ harses build            # rebuild the project image (.harses/Dockerfile)
 
 Baked into the base image via [mise](https://mise.jdx.dev):
 
-- Runtimes: **node** (lts), **python** 3.12
+- Runtimes: **node** (lts), **python** (latest)
 - Agents: **claude-code**, **codex**, **opencode**
 - CLI: **jq**, **yq**, **ripgrep**, **fd**, **fzf**, **gh**, plus **git**, **curl**, **openssh-client** from apt
 
