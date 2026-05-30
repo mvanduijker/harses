@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script="${BASH_SOURCE[0]}"
+while [[ -L "$script" ]]; do
+  link="$(readlink "$script")"
+  if [[ "$link" = /* ]]; then
+    script="$link"
+  else
+    script="$(cd "$(dirname "$script")" && pwd)/$link"
+  fi
+done
+HARSES_ROOT="$(cd "$(dirname "$script")/.." && pwd)"
+
+source "$HARSES_ROOT/lib/resolve.sh"
+source "$HARSES_ROOT/lib/network.sh"
+source "$HARSES_ROOT/lib/mounts.sh"
+
+usage() {
+  cat <<EOF
+Usage: harses [command] [flags] [-- args...]
+
+Commands:
+  (default)     run claude code in the current directory
+  claude        same as default
+  codex         run openai codex (no persistent auth yet — phase 2)
+  opencode      run opencode (no persistent auth yet — phase 2)
+  shell         drop into bash inside the sandbox
+  build         force rebuild the project image (.harses/Dockerfile)
+  doctor        verify docker, base image, and compose detection
+
+Flags:
+  --no-network  don't auto-join the docker-compose network
+  --no-creds    don't mount git config / credential volumes
+  --build       rebuild project image even if cached
+  -h, --help    show this help
+EOF
+}
+
+cmd="claude"
+no_network=0
+no_creds=0
+force_build=0
+
+if [[ $# -gt 0 ]]; then
+  case "$1" in
+    claude|codex|opencode|shell|build|doctor)
+      cmd="$1"; shift ;;
+    -h|--help)
+      usage; exit 0 ;;
+  esac
+fi
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --no-network) no_network=1; shift ;;
+    --no-creds)   no_creds=1; shift ;;
+    --build)      force_build=1; shift ;;
+    -h|--help)    usage; exit 0 ;;
+    --)           shift; break ;;
+    *)            break ;;
+  esac
+done
+
+case "$cmd" in
+  doctor)
+    echo "harses doctor"
+    echo "  docker:   $(docker --version 2>/dev/null || echo NOT-FOUND)"
+    if docker image inspect harses/base:latest >/dev/null 2>&1; then
+      echo "  base img: present (harses/base:latest)"
+    else
+      echo "  base img: MISSING — build with: docker build -t harses/base:latest $HARSES_ROOT/base"
+    fi
+    if [[ -f "$PWD/.harses/Dockerfile" ]]; then
+      echo "  proj img: .harses/Dockerfile found"
+    else
+      echo "  proj img: none (will use base)"
+    fi
+    net=$(detect_compose_network || true)
+    if [[ -n "$net" ]]; then
+      echo "  network:  will join '$net'"
+    else
+      echo "  network:  no compose network detected"
+    fi
+    exit 0
+    ;;
+  build)
+    if [[ -f "$PWD/.harses/Dockerfile" ]]; then
+      resolve_image 1 >/dev/null
+      echo "harses: project image rebuilt"
+    else
+      echo "harses: no .harses/Dockerfile in $PWD"
+      echo "harses: to rebuild base, run: docker build -t harses/base:latest $HARSES_ROOT/base"
+    fi
+    exit 0
+    ;;
+esac
+
+image=$(resolve_image "$force_build")
+
+docker_args=(--rm -it --workdir /workspace -e "HOME=/home/dev")
+
+if [[ $no_creds -eq 0 ]]; then
+  while IFS= read -r line; do
+    docker_args+=("$line")
+  done < <(emit_mounts "$cmd")
+else
+  docker_args+=("-v" "$PWD:/workspace")
+fi
+
+if [[ $no_network -eq 0 ]]; then
+  net=$(detect_compose_network)
+  if [[ -n "$net" ]]; then
+    docker_args+=("--network" "$net")
+    echo "harses: joining docker network '$net'" >&2
+  fi
+fi
+
+if [[ -n "${TERM:-}" ]]; then
+  docker_args+=("-e" "TERM=$TERM")
+fi
+
+exec docker run "${docker_args[@]}" "$image" "$cmd" "$@"
