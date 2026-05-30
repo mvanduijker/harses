@@ -98,7 +98,16 @@ esac
 
 image=$(resolve_image "$force_build")
 
-docker_args=(--rm -it --workdir /workspace -e "HOME=/home/dev")
+docker_args=(
+  --rm -it
+  --workdir /workspace
+  -e "HOME=/home/dev"
+  # Security hardening: no Linux capabilities, no privilege escalation,
+  # and a generous fork-bomb guard. Agents don't need any of these.
+  --cap-drop=ALL
+  --security-opt=no-new-privileges
+  --pids-limit=4096
+)
 
 if [[ $no_creds -eq 0 ]]; then
   while IFS= read -r line; do

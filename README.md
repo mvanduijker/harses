@@ -69,23 +69,42 @@ versions and CLI tools from mise.
 
 Docker isolates the agent from your **host's other files**. It does not isolate
 the agent from your **project** — the workspace is bind-mounted RW because the
-whole point is to let the agent edit code. Specifically:
+whole point is to let the agent edit code.
 
-- No docker socket mount, no `--privileged`, no host network.
-- Workspace mounted RW (necessary).
-- `~/.gitconfig` mounted RO if present (so commits use your identity).
-- Agent credentials live in a named docker volume (e.g. `harses-claude-creds`),
-  not on the host. First run does the OAuth dance inside the container.
-- Compose network is joined if detected, giving the agent access to dev services
-  on that network. Use `--no-network` to opt out.
+What `harses` does on every invocation:
 
-Anything the agent runs (npm install, pip install) inside the container can
-read whatever is mounted into the container. Treat the sandbox boundary as
-"protects host", not "protects you from a malicious dependency".
+- `--cap-drop=ALL` — no Linux capabilities (no NET_RAW, no SYS_ADMIN, no CHOWN, nothing).
+- `--security-opt=no-new-privileges` — setuid/setgid binaries can't elevate.
+- `--pids-limit=4096` — fork-bomb guard. Well above normal dev needs.
+- `--rm` — container is destroyed on exit. No persistent state in the container layer.
+- Runs as non-root user `dev` (UID 1000).
+- **No** docker socket mount, **no** `--privileged`, **no** `--network=host`.
+
+Mount layout:
+
+| Path | Mode | Reason |
+|---|---|---|
+| `$PWD` → `/workspace` | RW | The agent has to edit code |
+| `~/.gitconfig` → `/home/dev/.gitconfig` | RO | Commits use your identity |
+| `harses-<agent>-creds` → agent's config dir | RW (volume) | Auth persists across runs, isolated from host |
+| `harses-mise-data` → `/mise` | RW (volume) | Project tool installs persist & dedupe |
+
+Network: by default joins the compose project's network if one is detected,
+giving the agent access to dev services on it. Use `--no-network` to opt out
+(falls back to default Docker bridge).
+
+**What this does not protect against:** anything the agent runs (npm install,
+pip install, mise install) inside the container can read every mount and reach
+every service on the joined network. Treat the sandbox as "protects the host
+from the agent," not "protects you from a malicious dependency in your own
+project." If a published package is compromised, it can exfiltrate workspace
+files, your git config, any agent credentials, and anything on the dev
+network — that's true on bare metal too, and `harses` doesn't change it.
 
 ## Status
 
-Phase 2 — all three agents (claude, codex, opencode) dispatched with persistent
-per-agent credential volumes. First run does the login dance, subsequent runs
-start authenticated. Up next: security hardening (cap-drop, no-new-privileges,
-resource limits), SSH agent forwarding, proper installer.
+Phase 3 — security hardening complete (cap-drop=ALL, no-new-privileges,
+pids-limit). Deferred: SSH agent forwarding, arg pass-through, `install.sh`,
+default resource limits, Linux UID mapping (works on macOS via Docker Desktop
+virtiofs translation), read-only root FS (low value given ephemeral + RW
+workspace).
