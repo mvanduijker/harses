@@ -4,8 +4,17 @@ set -euo pipefail
 # If the project has a mise config, install the tools it declares.
 # mise prints nothing when there's nothing to do, so this is quiet on
 # subsequent runs once tools are cached in the /mise volume.
+#
+# Non-fatal on purpose: a project mise.toml shared from a host machine may
+# declare tools that can't resolve in this Linux container (e.g. the
+# macOS/Homebrew-only asdf-homebrew-php plugin). mise still installs every
+# tool it CAN resolve and only errors on the ones it can't, so we warn and
+# carry on rather than letting one incompatible entry brick the sandbox —
+# otherwise even `harses shell` (which you'd need to debug) won't start.
+# The `mise exec` wrapper below likewise degrades to a warning for any
+# unresolved tool.
 if [[ -f /workspace/mise.toml || -f /workspace/.mise.toml ]]; then
-  mise install
+  mise install || echo "harses: 'mise install' reported errors; continuing (some tools may be unavailable in-container)" >&2
 fi
 
 # Default agent.
