@@ -1,6 +1,10 @@
-# harses
+# Harses
 
-A sandboxed Docker runner for coding agents (Claude Code, more to come).
+> Hou je harses!
+
+Dutch for "Shut the f up!"
+
+A sandboxed Docker runner for coding agents (Claude Code, Codex and Opencode).
 Runs the agent against the current directory inside a container, auto-joining
 the docker-compose network in your project so the agent can hit your dev DBs,
 queues, and caches.
@@ -100,11 +104,3 @@ from the agent," not "protects you from a malicious dependency in your own
 project." If a published package is compromised, it can exfiltrate workspace
 files, your git config, any agent credentials, and anything on the dev
 network — that's true on bare metal too, and `harses` doesn't change it.
-
-## Status
-
-Phase 3 — security hardening complete (cap-drop=ALL, no-new-privileges,
-pids-limit). Deferred: SSH agent forwarding, arg pass-through, `install.sh`,
-default resource limits, Linux UID mapping (works on macOS via Docker Desktop
-virtiofs translation), read-only root FS (low value given ephemeral + RW
-workspace).
