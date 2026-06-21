@@ -41,13 +41,15 @@ fi
 
 # Run the command through `mise exec` so [env] vars from mise.toml apply
 # and tool versions resolve through the right shims.
-# For claude we override MISE_DATA_DIR to the system install location so
-# `mise exec` can actually find it. At runtime MISE_DATA_DIR points to the
-# /mise volume (initially empty), so mise silently exits instead of running
-# claude. Codex and opencode are standalone Go binaries and are unaffected.
+# For claude we route through a shell intermediary instead of invoking
+# `mise exec -- claude` directly. Mise's direct tool resolver looks for aqua
+# packages under MISE_DATA_DIR/installs, but aqua stores binaries under
+# MISE_DATA_DIR/installations. `mise exec -- claude` therefore fails silently.
+# `mise exec -- sh` succeeds (sh is not a configured tool) and activates all
+# installation directories in PATH — including claude's — so `exec claude`
+# inside the shell finds the binary correctly.
 if [[ "${1:-}" == "claude" ]]; then
-  eval "$(mise env --shell=bash 2>/dev/null || true)"
-  exec env MISE_DATA_DIR=/usr/local/share/mise MISE_CONFIG_DIR=/etc/mise mise exec -- "$@"
+  exec mise exec -- sh -c 'exec "$@"' -- "$@"
 else
   exec mise exec -- "$@"
 fi
