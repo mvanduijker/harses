@@ -47,6 +47,9 @@ EOF
 # runtime /mise volume mount because they're outside it.
 RUN MISE_DATA_DIR=/usr/local/share/mise MISE_CONFIG_DIR=/etc/mise mise install
 RUN MISE_DATA_DIR=/usr/local/share/mise MISE_CONFIG_DIR=/etc/mise mise reshim
+# Aqua-installed binaries are written as root with restrictive permissions.
+# Make them readable and executable by all users so the dev user can run them.
+RUN chmod -R a+rX /usr/local/share/mise
 
 ARG USER_UID=1000
 ARG USER_GID=1000
