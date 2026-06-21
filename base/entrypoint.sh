@@ -41,4 +41,15 @@ fi
 
 # Run the command through `mise exec` so [env] vars from mise.toml apply
 # and tool versions resolve through the right shims.
-exec mise exec -- "$@"
+# Exception: claude is exec'd directly via the PATH shim rather than through
+# `mise exec`. On x86_64 / Colima, `mise exec -- claude` looks up the tool
+# in the runtime MISE_DATA_DIR (/mise volume, initially empty) instead of
+# the system install path baked into the image, so it exits silently.
+# Codex and opencode are standalone binaries and are unaffected.
+# Project [env] vars from mise.toml are still applied via `mise env`.
+if [[ "${1:-}" == "claude" ]]; then
+  eval "$(mise env --shell=bash 2>/dev/null || true)"
+  exec "$@"
+else
+  exec mise exec -- "$@"
+fi
