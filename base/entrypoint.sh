@@ -49,7 +49,13 @@ fi
 # installation directories in PATH — including claude's — so `exec claude`
 # inside the shell finds the binary correctly.
 if [[ "${1:-}" == "claude" ]]; then
-  exec mise exec -- sh -c 'exec "$@"' -- "$@"
+  # `mise exec -- claude` fails silently because mise's tool resolver looks for
+  # aqua packages under MISE_DATA_DIR/installs but aqua stores them under
+  # MISE_DATA_DIR/installations. We also need bash (not sh/dash) as the
+  # intermediary: bash does terminal initialisation (process group, TIOCGWINSZ)
+  # before forking claude that claude's Ink UI requires; dash skips it and
+  # claude exits immediately with no output on some runtimes (e.g. Colima).
+  exec mise exec -- bash -c 'claude "$@"' -- "${@:2}"
 else
   exec mise exec -- "$@"
 fi
